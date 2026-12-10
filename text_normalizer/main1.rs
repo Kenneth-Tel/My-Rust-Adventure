@@ -8,7 +8,9 @@
 // 2) Vec<usize>
 // Every apperance(count) seen from the epheremeral buffer.
 
-use std::io;
+// Libs
+use std::io::{self, BufWriter, Write};
+
 fn get_line_inf(buf: &mut String) -> io::Result<usize> {
     let result = io::stdin().read_line(buf); // As per doc: 
     // This function is blocking and should be used carefully: it is possible for an attacker to continuously send bytes without ever sending a newline or EOF. 
@@ -26,7 +28,7 @@ fn normalize_view(values: Vec<&str>) -> Vec<&str> {
                                     // in this case len = 0. capacity = values.len()
                                     // Docs say "a collection"
                                     
-    // Dummy Algo, Believe it's O(n²)
+    // Dummy Algo, Believe it's O(n²) kinda shit
     for value in values {
         if eager_buffer.contains(&value) {
             continue;
@@ -42,14 +44,52 @@ fn normalize_view(values: Vec<&str>) -> Vec<&str> {
     // Look at: shrink_to_fit. Maybe more elegant
 }
 
+// Rather ass algo.
 fn filter_and_count(dst: &mut Vec<String>, dst_count: &mut Vec<usize>, src_raw: String) {
     let tokens = tokenize_view(&src_raw, ' ');
-    let unique_tokens = normalize_view(tokens);
 
-    for token in unique_tokens {
-        println!("{}", token);
+    let mut sorted_tokens = normalize_view(tokens.clone());
+    sorted_tokens.sort_unstable();
 
+    for token in sorted_tokens {
+        // if token.is_empty() {
+        //     continue;
+        // }
+
+        let count = tokens.iter().filter(|&&t| t == token).count();
+
+        match dst.binary_search_by(|existing| existing.as_str().cmp(token)) {
+            Ok(idx) => dst_count[idx] += count,
+            Err(idx) => {
+                dst.insert(idx, token.to_owned());
+                dst_count.insert(idx, count);
+            }
+        }
+    }}
+
+fn printout(str_buffer: Vec<String>, count_buffer: Vec<usize>) -> io::Result<()> {
+    let total: usize = count_buffer.iter().sum();
+    if total == 0 { return Ok(()); }
+
+    // Everything below is very neat, I like it
+    let total = total as f64; // Could be optimized to 1/total, I think, that's atleast a IEEE-754
+                              // trick in C. No idea in rust
+    let normalize = |c: usize| c as f64 / total; // Optimal. Do not bulk cast
+    let count_buffer: Vec<f64> = count_buffer.into_iter().map(normalize).collect();
+
+    return print_bulk(str_buffer, count_buffer);
+}
+
+fn print_bulk(str_buffer: Vec<String>, count_buffer_normalized: Vec<f64>) -> io::Result<()> {
+    let stdout = io::stdout().lock(); // We lock the stdout buffer, so no one else can write to it.
+    let mut out = BufWriter::new(stdout); // The stream
+
+    for (token, ratio) in str_buffer.iter().zip(count_buffer_normalized) {
+        writeln!(out, "{token}: {:.2}%", ratio * 100.0)?;
     }
+    
+    return out.flush();
+
 }
 
 fn main() -> io::Result<()> {
@@ -78,12 +118,11 @@ fn main() -> io::Result<()> {
 
         let trimmed_len = ephemeral_buffer.trim_end().len();
         ephemeral_buffer.truncate(trimmed_len); // remove \r\n or \n and trailing white space
-
-        println!("{}", ephemeral_buffer);
         
-        // Actual Data Structures and Algorithms now.
         filter_and_count(&mut str_buffer, &mut count_buffer, ephemeral_buffer);
     }
+
+    printout(str_buffer, count_buffer)?;
 
     Ok(())
 }
