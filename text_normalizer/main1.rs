@@ -29,6 +29,7 @@ fn normalize_view(values: Vec<&str>) -> Vec<&str> {
                                     // Docs say "a collection"
                                     
     // Dummy Algo, Believe it's O(n²) kinda shit
+    // Maybe pop? That would be a neat algo
     for value in values {
         if eager_buffer.contains(&value) {
             continue;
