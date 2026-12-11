@@ -99,7 +99,7 @@ fn main() -> io::Result<()> {
 
     loop {
         let mut ephemeral_buffer = String::new(); // <- Intentional you rustic sh*ts. It's
-                                                  // essentailly free, cleaner
+                                                  // essentially free, cleaner
                                                   // and safer
                                                   //
         // "String::new() itself doesn't allocate, so it looks free on that line." No, I fucking know. I will not defend this, educate yourself, and you'll see why this is essentially free
